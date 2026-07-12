@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+
+<title>AI Agent Studio</title>
+
+<style>
+
+:root{
+--bg:#f5f7fb;
+--card:white;
+--text:#111827;
+--accent:#4f46e5;
+--muted:#6b7280;
+}
+
+.dark{
+--bg:#111827;
+--card:#1f2937;
+--text:white;
+--muted:#9ca3af;
+}
+
+
+*{
+box-sizing:border-box;
+font-family:Arial,sans-serif;
+}
+
+
+body{
+
+margin:0;
+background:var(--bg);
+color:var(--text);
+transition:.3s;
+
+}
+
+
+.app{
+
+max-width:900px;
+margin:auto;
+padding:20px;
+
+}
+
+
+.header{
+
+display:flex;
+justify-content:space-between;
+align-items:center;
+
+}
+
+
+button{
+
+background:var(--accent);
+color:white;
+border:0;
+padding:10px 15px;
+border-radius:8px;
+cursor:pointer;
+margin:5px;
+
+}
+
+button:hover{
+opacity:.8;
+}
+
+
+.card{
+
+background:var(--card);
+padding:20px;
+border-radius:15px;
+margin-top:15px;
+box-shadow:0 8px 25px #0002;
+
+}
+
+select{
+width:100%;
+padding:10px;
+border-radius:8px;
+border:1px solid #ccc;
+margin:8px 0;
+}
+
+
+textarea,input{
+
+width:100%;
+padding:12px;
+border-radius:8px;
+border:1px solid #ccc;
+margin:8px 0;
+color:var(--text);
+background:var(--card);
+
+}
+
+
+.chat{
+
+height:300px;
+overflow:auto;
+padding:10px;
+background:#00000008;
+border-radius:10px;
+margin:10px 0;
+
+}
+
+
+.message{
+
+padding:10px;
+margin:8px;
+border-radius:10px;
+
+}
+
+
+.user{
+
+background:#4f46e5;
+color:white;
+
+}
+
+
+.agent{
+
+background:#00000012;
+
+}
+
+
+.tools{
+
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+gap:10px;
+
+}
+
+
+.tool{
+
+padding:15px;
+background:#00000008;
+border-radius:10px;
+text-align:center;
+
+}
+
+.button-group{
+display:flex;
+gap:10px;
+flex-wrap:wrap;
+margin:10px 0;
+}
+
+pre{
+background:#00000012;
+padding:15px;
+border-radius:10px;
+overflow-x:auto;
+white-space:pre-wrap;
+word-wrap:break-word;
+}
+
+#files{
+background:#00000008;
+padding:15px;
+border-radius:10px;
+}
+
+.file-item{
+padding:10px;
+margin:5px 0;
+background:var(--accent);
+color:white;
+border-radius:8px;
+display:flex;
+justify-content:space-between;
+align-items:center;
+}
+
+</style>
+
+</head>
+
+
+<body>
+
+
+<div class="app">
+
+
+<div class="header">
+
+<h1>🤖 AI Agent Studio</h1>
+
+<button onclick="darkMode()">
+🌙
+</button>
+
+</div>
+
+
+
+<div class="card">
+
+
+<h3>Agent Mode</h3>
+
+
+<select id="mode">
+
+<option value="planner">
+Task Planner
+</option>
+
+<option value="teacher">
+Code Teacher
+</option>
+
+<option value="reviewer">
+Code Reviewer
+</option>
+
+
+<option value="debugger">
+Debugger
+</option>
+
+
+</select>
+
+
+
+</div>
+
+
+
+
+<div class="card">
+
+
+<h3>Conversation</h3>
+
+
+<div id="chat"
+class="chat">
+
+<div class="message agent">
+Hello. I am your coding assistant.
+</div>
+
+
+</div>
+
+
+
+<textarea id="input"
+placeholder="Ask something..."></textarea>
+
+
+<button onclick="send()">
+Send
+</button>
+
+
+
+</div>
+
+
+<div class="card">
+
+<h3>💻 Developer Workspace</h3>
+
+<input id="fileName"
+placeholder="File name (example: app.js)">
+
+<textarea id="codeEditor"
+placeholder="Write or paste code here..."
+style="height:200px;"></textarea>
+
+
+<div class="button-group">
+
+<button onclick="explainCode()">
+Explain Code
+</button>
+
+<button onclick="reviewCode()">
+Review Code
+</button>
+
+<button onclick="saveProject()">
+Save File
+</button>
+
+<button onclick="loadProject()">
+Load File
+</button>
+
+</div>
+
+</div>
+
+
+
+<div class="card">
+
+<h3>📂 Project Files</h3>
+
+<div id="files">
+
+No files saved
+
+</div>
+
+</div>
+
+
+
+<div class="card">
+
+<h3>🧠 AI Project Planner</h3>
+
+<textarea id="projectInput"
+placeholder="Example: Create an ecommerce website"
+style="height:100px;"></textarea>
+
+
+<button onclick="createPlan()">
+Divide Project
+</button>
+
+
+<pre id="planOutput"></pre>
+
+
+</div>
+
+
+
+
+<div class="card">
+
+
+<h3>Agent Memory</h3>
+
+
+<textarea id="memory"
+placeholder="Save project notes..."></textarea>
+
+
+<button onclick="saveMemory()">
+Save Memory
+</button>
+
+
+</div>
+
+
+
+
+<div class="card">
+
+
+<h3>Connected Tools</h3>
+
+
+<div class="tools">
+
+
+<div class="tool">
+📁 Files
+<br>
+Offline
+</div>
+
+
+<div class="tool">
+🐙 GitHub
+<br>
+Ready
+</div>
+
+
+<div class="tool">
+🗄 Database
+<br>
+Ready
+</div>
+
+
+<div class="tool">
+🌐 Browser
+<br>
+Ready
+</div>
+
+
+</div>
+
+
+</div>
+
+
+
+</div>
+
+
+
+
+
+<script>
+
+
+let memory=
+localStorage.getItem("agent-memory")
+||"";
+
+document.getElementById("memory").value=memory;
+
+
+let projects=
+JSON.parse(localStorage.getItem("projects"))
+||{};
+
+
+function darkMode(){
+
+document.body.classList.toggle("dark");
+
+if(document.body.classList.contains("dark")){
+localStorage.setItem("dark-mode","true");
+}else{
+localStorage.removeItem("dark-mode");
+}
+
+}
+
+if(localStorage.getItem("dark-mode")=="true"){
+document.body.classList.add("dark");
+}
+
+
+
+
+function addMessage(text,type){
+
+let chat=
+document.getElementById("chat");
+
+
+let div=
+document.createElement("div");
+
+
+div.className=
+"message "+type;
+
+
+div.innerText=text;
+
+
+chat.appendChild(div);
+
+
+chat.scrollTop=
+chat.scrollHeight;
+
+
+}
+
+
+
+
+function send(){
+
+
+let input=
+document.getElementById("input");
+
+
+let text=
+input.value.trim();
+
+
+if(!text)return;
+
+
+addMessage(
+text,
+"user"
+);
+
+
+
+let mode=
+document.getElementById("mode").value;
+
+
+let answer=
+agentThink(text,mode);
+
+
+
+setTimeout(()=>{
+
+addMessage(
+answer,
+"agent"
+);
+
+},400);
+
+
+
+input.value="";
+
+
+}
+
+
+
+
+function agentThink(text,mode){
+
+
+
+if(mode=="planner"){
+
+
+return `
+
+Project Analysis:
+
+1. Understand requirements
+
+2. Divide into smaller tasks
+
+3. Design architecture
+
+4. Write code modules
+
+5. Test features
+
+6. Improve performance
+
+
+Your project:
+${text}
+
+`;
+
+}
+
+
+
+
+if(mode=="teacher"){
+
+
+return `
+
+Code Teaching Mode:
+
+I will explain:
+
+• What each line does
+• Why it is needed
+• What happens if removed
+• Better alternatives
+
+
+Example:
+
+const app = express();
+
+This creates an application server.
+
+`;
+
+}
+
+
+
+
+if(mode=="reviewer"){
+
+
+return `
+
+Code Review:
+
+Checking:
+
+✓ Security
+
+✓ Performance
+
+✓ Structure
+
+✓ Errors
+
+
+Suggested improvements will appear here.
+
+`;
+
+}
+
+
+
+
+if(mode=="debugger"){
+
+
+return `
+
+Debugger Mode:
+
+I will check:
+
+1. Error messages
+
+2. Logic problems
+
+3. Missing dependencies
+
+4. Possible fixes
+
+`;
+
+}
+
+
+
+}
+
+
+
+
+function saveMemory(){
+
+
+let data=
+document.getElementById("memory").value;
+
+
+localStorage.setItem(
+"agent-memory",
+data
+);
+
+
+alert(
+"Memory saved"
+);
+
+
+}
+
+
+function explainCode(){
+
+let code=document.getElementById("codeEditor").value.trim();
+
+if(!code){
+alert("Please paste code first");
+return;
+}
+
+let explanation=`
+
+📝 CODE EXPLANATION:
+
+Your code:
+${code.substring(0,200)}...
+
+🔍 Analysis:
+
+1. Purpose: This code performs specific operations
+
+2. Key parts:
+   - Function declarations
+   - Variable assignments
+   - Logic flow
+
+3. How it works:
+   - Input is processed
+   - Operations are executed
+   - Results are returned
+
+✅ Suggestions:
+   - Add comments for clarity
+   - Consider error handling
+   - Optimize performance if needed
+
+`;
+
+addMessage(explanation,"agent");
+
+}
+
+
+function reviewCode(){
+
+let code=document.getElementById("codeEditor").value.trim();
+
+if(!code){
+alert("Please paste code first");
+return;
+}
+
+let review=`
+
+🔍 CODE REVIEW:
+
+✓ SECURITY:
+   - Check for SQL injection
+   - Validate user inputs
+   - Sanitize outputs
+
+✓ PERFORMANCE:
+   - Optimize loops
+   - Minimize API calls
+   - Cache results
+
+✓ STRUCTURE:
+   - Use meaningful names
+   - Keep functions small
+   - Follow conventions
+
+✓ ERRORS:
+   - Add try-catch blocks
+   - Log errors properly
+   - Handle edge cases
+
+💡 Improvements:
+   - Add error handling
+   - Improve readability
+   - Optimize algorithms
+
+`;
+
+addMessage(review,"agent");
+
+}
+
+
+function saveProject(){
+
+let fileName=document.getElementById("fileName").value.trim();
+let code=document.getElementById("codeEditor").value.trim();
+
+if(!fileName || !code){
+alert("Enter file name and code");
+return;
+}
+
+projects[fileName]={code:code,date:new Date().toLocaleString()};
+
+localStorage.setItem("projects",JSON.stringify(projects));
+
+alert("✅ File saved: "+fileName);
+
+loadFileList();
+document.getElementById("codeEditor").value="";
+document.getElementById("fileName").value="";
+
+}
+
+
+function loadProject(){
+
+let fileName=document.getElementById("fileName").value.trim();
+
+if(!fileName || !projects[fileName]){
+alert("File not found");
+return;
+}
+
+document.getElementById("codeEditor").value=projects[fileName].code;
+alert("✅ File loaded: "+fileName);
+
+}
+
+
+function loadFileList(){
+
+let filesList=document.getElementById("files");
+
+if(Object.keys(projects).length===0){
+filesList.innerHTML="No files saved";
+return;
+}
+
+filesList.innerHTML="";
+
+for(let fileName in projects){
+let item=document.createElement("div");
+item.className="file-item";
+item.innerHTML=`
+<span>${fileName} - ${projects[fileName].date}</span>
+<button onclick="deleteFile('${fileName}')">Delete</button>
+`;
+filesList.appendChild(item);
+}
+
+}
+
+
+function deleteFile(fileName){
+
+if(confirm("Delete "+fileName+"?")){
+delete projects[fileName];
+localStorage.setItem("projects",JSON.stringify(projects));
+loadFileList();
+alert("✅ File deleted");
+}
+
+}
+
+
+function createPlan(){
+
+let projectDesc=document.getElementById("projectInput").value.trim();
+
+if(!projectDesc){
+alert("Describe your project");
+return;
+}
+
+let plan=`
+
+🧠 PROJECT BREAKDOWN: ${projectDesc}
+
+📋 PHASE 1: PLANNING
+   • Requirements analysis
+   • User stories
+   • Database design
+   • Architecture diagram
+
+🛠️ PHASE 2: SETUP
+   • Initialize project
+   • Install dependencies
+   • Configure environment
+   • Setup git repository
+
+💻 PHASE 3: DEVELOPMENT
+   • Create core modules
+   • Implement features
+   • Build UI/UX
+   • Write APIs
+
+🧪 PHASE 4: TESTING
+   • Unit testing
+   • Integration testing
+   • User acceptance testing
+   • Performance testing
+
+🚀 PHASE 5: DEPLOYMENT
+   • Setup hosting
+   • Configure database
+   • Deploy application
+   • Monitor performance
+
+📈 PHASE 6: MAINTENANCE
+   • Bug fixes
+   • Feature updates
+   • Performance optimization
+   • User support
+
+⏱️ ESTIMATED TIME: 3-6 months
+
+`;
+
+document.getElementById("planOutput").innerText=plan;
+
+}
+
+
+loadFileList();
+
+
+</script>
+
+
+</body>
+</html>
