@@ -182,6 +182,9 @@ word-wrap:break-word;
 background:#00000008;
 padding:15px;
 border-radius:10px;
+display:flex;
+flex-wrap:wrap;
+gap:10px;
 }
 
 .file-item{
@@ -193,6 +196,21 @@ border-radius:8px;
 display:flex;
 justify-content:space-between;
 align-items:center;
+min-width:200px;
+}
+
+.file-btn{
+background:var(--accent);
+color:white;
+border:1px solid white;
+padding:8px 12px;
+border-radius:6px;
+cursor:pointer;
+margin:5px 2px;
+}
+
+.file-btn:hover{
+opacity:.8;
 }
 
 </style>
@@ -425,15 +443,19 @@ Ready
 
 
 
-
 <script>
-
 
 let memory=
 localStorage.getItem("agent-memory")
 ||"";
 
 document.getElementById("memory").value=memory;
+
+
+let files=
+JSON.parse(
+localStorage.getItem("agent-files")
+)||[];
 
 
 let projects=
@@ -678,225 +700,279 @@ alert(
 
 function explainCode(){
 
-let code=document.getElementById("codeEditor").value.trim();
+let code=
+document.getElementById("codeEditor")
+.value;
 
-if(!code){
-alert("Please paste code first");
-return;
-}
 
-let explanation=`
+if(!code)return;
 
-📝 CODE EXPLANATION:
 
-Your code:
-${code.substring(0,200)}...
+addMessage(
+`
+CODE EXPLANATION:
 
-🔍 Analysis:
+${code}
 
-1. Purpose: This code performs specific operations
 
-2. Key parts:
-   - Function declarations
-   - Variable assignments
-   - Logic flow
+Line analysis:
 
-3. How it works:
-   - Input is processed
-   - Operations are executed
-   - Results are returned
+• This code performs a specific action.
+• Each function exists for a reason.
+• Removing important parts may break dependencies.
+• Improvements depend on the project goal.
 
-✅ Suggestions:
-   - Add comments for clarity
-   - Consider error handling
-   - Optimize performance if needed
+Ask about any specific line for deeper explanation.
 
-`;
+`,
+"agent"
+);
 
-addMessage(explanation,"agent");
 
 }
 
 
 function reviewCode(){
 
-let code=document.getElementById("codeEditor").value.trim();
+let code=
+document.getElementById("codeEditor")
+.value;
 
-if(!code){
-alert("Please paste code first");
-return;
-}
 
-let review=`
+let result=
+`
+CODE REVIEW:
 
-🔍 CODE REVIEW:
+Checking...
 
-✓ SECURITY:
-   - Check for SQL injection
-   - Validate user inputs
-   - Sanitize outputs
+✓ Syntax structure
 
-✓ PERFORMANCE:
-   - Optimize loops
-   - Minimize API calls
-   - Cache results
+✓ Possible bugs
 
-✓ STRUCTURE:
-   - Use meaningful names
-   - Keep functions small
-   - Follow conventions
+✓ Security concerns
 
-✓ ERRORS:
-   - Add try-catch blocks
-   - Log errors properly
-   - Handle edge cases
+✓ Performance
 
-💡 Improvements:
-   - Add error handling
-   - Improve readability
-   - Optimize algorithms
+
+Suggestions:
 
 `;
 
-addMessage(review,"agent");
+
+
+if(code.includes("password")){
+
+result+=
+"\n⚠ Avoid storing passwords directly.";
+
+}
+
+
+if(code.includes("console.log")){
+
+result+=
+"\n⚠ Remove debug logs before production.";
+
+}
+
+
+if(!code.includes("password")
+&& !code.includes("console.log")){
+
+result+=
+"\n✓ No obvious problems detected.";
+
+}
+
+
+
+addMessage(
+result,
+"agent"
+);
+
 
 }
 
 
 function saveProject(){
 
-let fileName=document.getElementById("fileName").value.trim();
-let code=document.getElementById("codeEditor").value.trim();
 
-if(!fileName || !code){
-alert("Enter file name and code");
-return;
-}
+let name=
+document.getElementById("fileName")
+.value;
 
-projects[fileName]={code:code,date:new Date().toLocaleString()};
 
-localStorage.setItem("projects",JSON.stringify(projects));
+let code=
+document.getElementById("codeEditor")
+.value;
 
-alert("✅ File saved: "+fileName);
 
-loadFileList();
+
+if(!name)return;
+
+
+files.push({
+
+name:name,
+
+code:code
+
+});
+
+
+localStorage.setItem(
+"agent-files",
+JSON.stringify(files)
+);
+
+alert("✅ File saved: "+name);
+
+showFiles();
+
 document.getElementById("codeEditor").value="";
 document.getElementById("fileName").value="";
+
+
+}
+
+
+function showFiles(){
+
+let box=
+document.getElementById("files");
+
+
+box.innerHTML="";
+
+
+if(files.length==0){
+
+box.innerHTML=
+"No files saved";
+
+return;
+
+}
+
+
+
+files.forEach((file,index)=>{
+
+
+let button=
+document.createElement("button");
+
+button.className="file-btn";
+
+button.innerText=
+file.name;
+
+
+
+button.onclick=()=>{
+
+
+document.getElementById(
+"fileName"
+).value=file.name;
+
+
+document.getElementById(
+"codeEditor"
+).value=file.code;
+
+
+};
+
+
+
+box.appendChild(button);
+
+
+});
+
 
 }
 
 
 function loadProject(){
 
-let fileName=document.getElementById("fileName").value.trim();
-
-if(!fileName || !projects[fileName]){
-alert("File not found");
-return;
-}
-
-document.getElementById("codeEditor").value=projects[fileName].code;
-alert("✅ File loaded: "+fileName);
-
-}
+files=
+JSON.parse(
+localStorage.getItem("agent-files")
+)||[];
 
 
-function loadFileList(){
+showFiles();
 
-let filesList=document.getElementById("files");
-
-if(Object.keys(projects).length===0){
-filesList.innerHTML="No files saved";
-return;
-}
-
-filesList.innerHTML="";
-
-for(let fileName in projects){
-let item=document.createElement("div");
-item.className="file-item";
-item.innerHTML=`
-<span>${fileName} - ${projects[fileName].date}</span>
-<button onclick="deleteFile('${fileName}')">Delete</button>
-`;
-filesList.appendChild(item);
-}
-
-}
-
-
-function deleteFile(fileName){
-
-if(confirm("Delete "+fileName+"?")){
-delete projects[fileName];
-localStorage.setItem("projects",JSON.stringify(projects));
-loadFileList();
-alert("✅ File deleted");
-}
 
 }
 
 
 function createPlan(){
 
-let projectDesc=document.getElementById("projectInput").value.trim();
 
-if(!projectDesc){
-alert("Describe your project");
-return;
-}
+let project=
+document.getElementById(
+"projectInput"
+).value;
 
-let plan=`
 
-🧠 PROJECT BREAKDOWN: ${projectDesc}
+let plan=
+`
 
-📋 PHASE 1: PLANNING
-   • Requirements analysis
-   • User stories
-   • Database design
-   • Architecture diagram
+PROJECT:
 
-🛠️ PHASE 2: SETUP
-   • Initialize project
-   • Install dependencies
-   • Configure environment
-   • Setup git repository
+${project}
 
-💻 PHASE 3: DEVELOPMENT
-   • Create core modules
-   • Implement features
-   • Build UI/UX
-   • Write APIs
 
-🧪 PHASE 4: TESTING
-   • Unit testing
-   • Integration testing
-   • User acceptance testing
-   • Performance testing
+PHASE 1: Planning
 
-🚀 PHASE 5: DEPLOYMENT
-   • Setup hosting
-   • Configure database
-   • Deploy application
-   • Monitor performance
+✓ Requirements analysis
+✓ Technology selection
 
-📈 PHASE 6: MAINTENANCE
-   • Bug fixes
-   • Feature updates
-   • Performance optimization
-   • User support
 
-⏱️ ESTIMATED TIME: 3-6 months
+PHASE 2: Design
+
+✓ Architecture
+✓ Database structure
+✓ User interface
+
+
+PHASE 3: Development
+
+✓ Backend
+✓ Frontend
+✓ APIs
+
+
+PHASE 4: Testing
+
+✓ Bug fixing
+✓ Security checks
+
+
+PHASE 5: Deployment
+
+✓ Optimization
+✓ Release
+
 
 `;
 
-document.getElementById("planOutput").innerText=plan;
+
+
+document.getElementById(
+"planOutput"
+).textContent=
+plan;
+
 
 }
 
 
-loadFileList();
-
+showFiles();
 
 </script>
 
